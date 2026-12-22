@@ -2,9 +2,10 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Multipart, State};
 use axum::http::{StatusCode, header};
-use axum::response::{IntoResponse, Redirect, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use clap::Parser;
@@ -14,8 +15,12 @@ use tao_turtles::{Detection, Detector, DetectorConfig, annotate, detection_names
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
+const INDEX_HTML: &str = include_str!("../assets/index.html");
+const EXAMPLE_IMAGE: &[u8] = include_bytes!("../assets/turtle-detection.jpg");
+const SAMPLE_INPUT_IMAGE: &[u8] = include_bytes!("../assets/sample-input.jpg");
+
 #[derive(Debug, Parser)]
-#[command(about = "Rust/ONNX Runtime turtle detection API (experiment)")]
+#[command(about = "Rust/ONNX Runtime turtle detection API")]
 struct Args {
     /// Path to the ONNX model (default: models/best.onnx).
     #[arg(long, env = "MODEL")]
@@ -128,8 +133,31 @@ async fn read_upload(mut multipart: Multipart) -> Result<axum::body::Bytes, ApiE
     fallback.ok_or_else(|| ApiError::bad_request("missing multipart field 'file'"))
 }
 
-async fn redirect_root() -> Redirect {
-    Redirect::to("/healthcheck")
+async fn index_page() -> Html<&'static str> {
+    Html(INDEX_HTML)
+}
+
+async fn example_image() -> Response {
+    static_jpeg(EXAMPLE_IMAGE)
+}
+
+async fn sample_input_image() -> Response {
+    static_jpeg(SAMPLE_INPUT_IMAGE)
+}
+
+fn static_jpeg(bytes: &'static [u8]) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "image/jpeg"),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        Bytes::from_static(bytes),
+    )
+        .into_response()
+}
+
+async fn favicon() -> StatusCode {
+    StatusCode::NO_CONTENT
 }
 
 async fn healthcheck() -> Json<serde_json::Value> {
@@ -177,8 +205,12 @@ async fn detect_image(
 
 fn build_router(state: AppState) -> Router {
     Router::new()
-        .route("/", get(redirect_root))
+        .route("/", get(index_page))
+        .route("/docs", get(index_page))
+        .route("/favicon.ico", get(favicon))
         .route("/healthcheck", get(healthcheck))
+        .route("/assets/turtle-detection.jpg", get(example_image))
+        .route("/assets/sample-input.jpg", get(sample_input_image))
         .route("/img_object_detection_to_json", post(detect_json))
         .route("/img_object_detection_to_img", post(detect_image))
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
@@ -261,5 +293,21 @@ async fn shutdown_signal() {
     tokio::select! {
         _ = ctrl_c => {},
         _ = terminate => {},
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EXAMPLE_IMAGE, INDEX_HTML, SAMPLE_INPUT_IMAGE};
+
+    #[test]
+    fn embedded_landing_page_and_assets_are_present() {
+        assert!(INDEX_HTML.contains("Tao Turtles Recognition"));
+        assert!(INDEX_HTML.contains("/img_object_detection_to_json"));
+        assert!(INDEX_HTML.contains("/img_object_detection_to_img"));
+        assert!(INDEX_HTML.contains("/assets/turtle-detection.jpg"));
+        assert!(INDEX_HTML.contains("/assets/sample-input.jpg"));
+        assert_eq!(&EXAMPLE_IMAGE[..2], &[0xFF, 0xD8]);
+        assert_eq!(&SAMPLE_INPUT_IMAGE[..2], &[0xFF, 0xD8]);
     }
 }

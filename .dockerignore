@@ -10,5 +10,4 @@ runs/
 tests/
 scripts/
 deploy/
-docs/
 *.pt
