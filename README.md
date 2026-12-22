@@ -255,6 +255,32 @@ The manifest includes:
 - replace the `ghcr.io/iad/tao-turtles-recognition:latest` image with a specific
   tag if needed.
 
+### Production deployment
+
+The production cluster runs the service from the `home.iadlab.ru` deployment
+manifests (`isturtle.iadlab.ru/isturtle.yml`): a single replica exposed on port
+`8001` behind the `isturtle.iadlab.ru` ingress with cert-manager TLS. The
+deployment pulls `ghcr.io/iad/tao-turtles-recognition:latest` and expects the
+server to listen on port `8001`.
+
+To release a new image:
+
+1. Open and merge a PR into `main`; the publish workflow creates the next
+   `vX.Y.Z` tag and pushes the multi-arch image to GHCR.
+2. Apply or restart the production deployment so it pulls the new image:
+
+```bash
+kubectl apply -f isturtle.iadlab.ru/isturtle.yml
+kubectl rollout restart deployment/isturtleiadlabru
+kubectl rollout status deployment/isturtleiadlabru
+```
+
+3. Verify the service:
+
+```bash
+curl https://isturtle.iadlab.ru/healthcheck
+```
+
 ## Compatibility with the previous API
 
 - Preprocessing matches Ultralytics YOLO11:
