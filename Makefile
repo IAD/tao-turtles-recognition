@@ -98,7 +98,7 @@ docker-run:
 		-e IOU=$(IOU) \
 		$(DOCKER_IMAGE)
 
-# Manual publish; automatic multi-arch publish happens in CI on PR merge to main.
+# Manual publish; automatic publish happens in CI on PR merge to main.
 docker-publish: docker-build
 	docker push $(DOCKER_IMAGE)
 

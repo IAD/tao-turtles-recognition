@@ -11,8 +11,8 @@ Tao Turtles Recognition is a lightweight computer vision service that finds turt
 in photographs. It accepts an image over HTTP, runs the **YOLO11n** model, and
 returns either coordinates and confidence scores as JSON or an annotated photo with
 bounding boxes and labels. The service is written in **Rust**, runs inference with
-**ONNX Runtime** without PyTorch or a Python runtime, ships as a small multi-arch
-Docker image, and is ready for Kubernetes deployment.
+**ONNX Runtime** without PyTorch or a Python runtime, ships as a small Docker
+image, and is ready for Kubernetes deployment.
 
 Compared with the original Python/PyTorch implementation, the Rust service is
 faster end-to-end, uses ~95 MB RSS instead of ~370 MB, and avoids heavy ML
@@ -42,7 +42,7 @@ FastAPI service.
   configurable via `THREADS` and `SESSIONS`.
 - **Production-ready packaging**: compact Docker image (~161 MB), Compose,
   Kubernetes manifest with probes and a non-root security context, CI, and
-  automated multi-arch image publishing to GHCR.
+  automated image publishing to GHCR.
 - **Verified accuracy**: unit tests for preprocessing and NMS, an integration test
   on a real photo, and bounding boxes matching the original Ultralytics model.
 
@@ -90,8 +90,8 @@ preserved as well.
 - `.github/workflows/ci.yml` — CI: formatting, clippy, tests, build, CLI smoke
   test, Docker image build, and container smoke test.
 - `.github/workflows/publish.yml` — on PR merge to `main`: tests, creation of the
-  next `vX.Y.Z` tag, multi-arch image build (`linux/amd64`, `linux/arm64`), and
-  publishing to GHCR (`latest` + version tag).
+  next `vX.Y.Z` tag, image build (`linux/amd64`), and publishing to GHCR
+  (`latest` + version tag).
 - `Makefile`, `Cargo.toml`, `Cargo.lock`, `LICENSE`.
 - `bin/` — locally built release binaries from `make build` (ignored by git; see
   `.gitignore`).
@@ -206,7 +206,7 @@ The `Dockerfile` is multi-stage:
 - runs as unprivileged `USER 65532:65532`;
 - model is baked into `/models/best.onnx`;
 - includes a `HEALTHCHECK` against `/healthcheck`;
-- supports multi-arch builds (`linux/amd64`, `linux/arm64`).
+- CI builds and publishes `linux/amd64` images.
 
 `docker-compose.yaml` runs the service with a `read_only` root filesystem,
 `cap_drop: ALL`, `no-new-privileges`, and a healthcheck.
@@ -224,7 +224,7 @@ Workflows live in `.github/workflows/`:
 2. **Publish** (`.github/workflows/publish.yml`) — on PR merge to `main`:
    - re-runs tests;
    - creates and pushes the next `vX.Y.Z` tag (increments patch from the latest tag);
-   - builds and pushes the multi-arch image to GHCR:
+   - builds and pushes the image to GHCR:
      - `ghcr.io/<owner>/<repo>:latest`
      - `ghcr.io/<owner>/<repo>:vX.Y.Z`.
 
@@ -273,7 +273,7 @@ server to listen on port `8001`.
 To release a new image:
 
 1. Open and merge a PR into `main`; the publish workflow creates the next
-   `vX.Y.Z` tag and pushes the multi-arch image to GHCR.
+   `vX.Y.Z` tag and pushes the image to GHCR.
 2. Apply or restart the production deployment so it pulls the new image:
 
 ```bash
