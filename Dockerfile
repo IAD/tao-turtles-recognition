@@ -1,12 +1,25 @@
 FROM rust:1.100-slim-trixie AS builder
 
+ARG ORT_VERSION=1.31.0
+ARG ORT_SHA256=cc5c72baf5ae5c8238a6841f0897227be2d02826b9cf98eaf02fdefaeeb03a57
+
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
-        cmake \
-        pkg-config \
+        curl \
     && rm -rf /var/lib/apt/lists/*
+
+# Official Microsoft ONNX Runtime CPU build: unlike pyke's statically linked
+# prebuilt, it uses runtime CPU feature dispatch and works on x86-64 CPUs
+# without AVX/AVX2 (e.g. older Celeron/Pentium hosts).
+RUN curl -fsSL -o /tmp/onnxruntime.tgz \
+        "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz" \
+    && printf '%s  %s\n' "${ORT_SHA256}" /tmp/onnxruntime.tgz > /tmp/onnxruntime.sha256 \
+    && sha256sum -c /tmp/onnxruntime.sha256 \
+    && mkdir -p /opt/onnxruntime \
+    && tar -xzf /tmp/onnxruntime.tgz -C /opt/onnxruntime --strip-components=1 \
+    && rm -f /tmp/onnxruntime.tgz /tmp/onnxruntime.sha256
 
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
@@ -38,6 +51,8 @@ RUN apt-get update && \
 
 COPY --from=builder /out/turtle-server /usr/local/bin/turtle-server
 COPY --from=builder /out/turtle-detect /usr/local/bin/turtle-detect
+COPY --from=builder /opt/onnxruntime/lib/libonnxruntime.so.1.31.0 /usr/local/lib/onnxruntime/
+COPY --from=builder /opt/onnxruntime/lib/libonnxruntime_providers_shared.so /usr/local/lib/onnxruntime/
 COPY models/best.onnx /models/best.onnx
 
 WORKDIR /
@@ -45,6 +60,7 @@ USER 65532:65532
 EXPOSE 8001
 
 ENV MODEL=/models/best.onnx \
+    ORT_DYLIB_PATH=/usr/local/lib/onnxruntime/libonnxruntime.so.1.31.0 \
     HOST=0.0.0.0 \
     PORT=8001 \
     CONF=0.5 \

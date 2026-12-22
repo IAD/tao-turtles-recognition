@@ -24,7 +24,7 @@ clap = { version = "4", features = ["derive", "env"] }
 fast_image_resize = "6"
 font8x8 = "0.3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "api-31", "tls-rustls"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-31"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

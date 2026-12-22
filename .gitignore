@@ -1,5 +1,6 @@
 /target/
 /bin/
+/.onnxruntime/
 .venv/
 __pycache__/
 *.pyc

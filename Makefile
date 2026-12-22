@@ -30,11 +30,16 @@ DOCKER_IMAGE ?= ghcr.io/iad/tao-turtles-recognition:latest
 VERSION ?= dev
 REVISION ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 COMPOSE ?= docker compose
+ORT_DIR ?= .onnxruntime
+ORT_LIB := $(ORT_DIR)/lib/libonnxruntime.so.1.31.0
 
 .PHONY: all build test check fmt lint run detect bench bench-python export-model \
-	docker-build docker-run docker-publish docker-compose-up docker-compose-down clean
+	ort docker-build docker-run docker-publish docker-compose-up docker-compose-down clean
 
 all: build
+
+ort:
+	scripts/fetch_onnxruntime.sh $(ORT_DIR)
 
 build:
 	$(CARGO) build --release --locked --manifest-path Cargo.toml
@@ -43,8 +48,8 @@ build:
 	cp $(TARGET_DIR)/release/turtle-detect $(DETECT)
 	chmod +x $(SERVER) $(DETECT)
 
-test:
-	$(CARGO) test --locked --manifest-path Cargo.toml
+test: ort
+	ORT_DYLIB_PATH=$(abspath $(ORT_LIB)) $(CARGO) test --locked --manifest-path Cargo.toml
 
 check:
 	$(CARGO) check --locked --manifest-path Cargo.toml
@@ -55,19 +60,19 @@ fmt:
 lint:
 	$(CARGO) clippy --all-targets --locked --manifest-path Cargo.toml -- -D warnings
 
-run: build
-	$(SERVER) --model $(MODEL) --host $(HOST) --port $(PORT) \
+run: build ort
+	ORT_DYLIB_PATH=$(abspath $(ORT_LIB)) $(SERVER) --model $(MODEL) --host $(HOST) --port $(PORT) \
 		--conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
 		--threads $(THREADS) --sessions $(SESSIONS)
 
 # Example: make detect INPUTS="$(PHOTOS_DIR)/Yak/Yak-4.jpg" ARGS="--json"
-detect: build
-	$(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
+detect: build ort
+	ORT_DYLIB_PATH=$(abspath $(ORT_LIB)) $(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
 		--threads $(THREADS) --sessions $(SESSIONS) $(ARGS) $(INPUTS)
 
 # Example: make bench INPUTS="$(PHOTOS_DIR)/Yak $(PHOTOS_DIR)/Kamon" BENCH=5 THREADS=8
-bench: build
-	$(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
+bench: build ort
+	ORT_DYLIB_PATH=$(abspath $(ORT_LIB)) $(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
 		--threads $(THREADS) --sessions $(SESSIONS) \
 		--bench $(BENCH) --warmup $(WARMUP) --json $(INPUTS)
 
