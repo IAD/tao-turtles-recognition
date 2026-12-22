@@ -1,7 +1,48 @@
-# Tao Turtles Recognition (Rust + ONNX Runtime)
+# Tao Turtles Recognition
 
-Сервис для поиска черепах на фотографиях на CPU. Переписан с Python/PyTorch на
-Rust + ONNX Runtime; HTTP API совместим с прежним FastAPI-сервисом.
+[![CI](https://github.com/IAD/tao-turtles-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/IAD/tao-turtles-recognition/actions/workflows/ci.yml)
+[![GHCR](https://img.shields.io/badge/GHCR-ghcr.io%2Fiad%2Ftao--turtles--recognition-blue?logo=docker&logoColor=white)](https://github.com/IAD/tao-turtles-recognition/pkgs/container/tao-turtles-recognition)
+[![Rust](https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-1.31-blueviolet)](https://onnxruntime.ai/)
+
+**Распознавание черепах на фотографиях — быстро, компактно и полностью на CPU.**
+
+Tao Turtles Recognition — лёгкий сервис компьютерного зрения для поиска черепах на
+фотографиях. Он принимает изображение по HTTP, находит черепах нейросетью
+**YOLO11n** и возвращает координаты и уверенность в JSON либо готовую фотографию с
+рамками и подписями. Сервис написан на **Rust**, инференс работает через
+**ONNX Runtime** без PyTorch и Python в рантайме, упакован в небольшой
+multi-arch Docker-образ и готов к деплою в Kubernetes.
+
+По сравнению с исходной Python/PyTorch-версией Rust-сервис быстрее в end-to-end
+бенчмарке, потребляет ~95 МБ RSS вместо ~370 МБ и не тянет в контейнер тяжёлые
+ML-зависимости. API полностью совместим с прежним FastAPI-сервисом.
+
+## Пример работы
+
+<p align="center">
+  <img src="docs/images/turtle-detection.jpg" alt="Распознавание черепахи: красная рамка вокруг найденной черепахи" width="720">
+</p>
+
+<p align="center">
+  <em>Фото <code>photos/Darnell/Darnell-3.jpg</code>: найдена черепаха с уверенностью 94.5% —
+  красная рамка и подпись <code>turtle: 94%</code> добавляются эндпоинтом
+  <code>/img_object_detection_to_img</code> или CLI <code>turtle-detect --out</code>.</em>
+</p>
+
+## Возможности
+
+- **HTTP API**: `/img_object_detection_to_json` для координат и `/img_object_detection_to_img`
+  для аннотированного JPEG; есть `/healthcheck` для Kubernetes-проб.
+- **CLI `turtle-detect`**: пакетная детекция по файлам/директориям, JSON, сохранение
+  результата с рамками и встроенный бенчмарк латентности/пропускной способности.
+- **CPU-only и низкое потребление памяти**: один ONNX Runtime session на процесс,
+  настраиваемые `THREADS`/`SESSIONS`.
+- **Готовность к эксплуатации**: компактный Docker-образ (~161 МБ), Compose,
+  Kubernetes-манифест с probes и non-root security context, CI и автоматическая
+  публикация multi-arch образа в GHCR.
+- **Проверенное качество**: тесты препроцессинга и NMS, интеграционный тест на
+  реальном фото, совпадение координат с оригинальной моделью Ultralytics.
 
 Rust-проект находится в корне репозитория; прежняя Python-версия удалена.
 Тестовые данные и артефакты возвращены в корень: `datasets/`, `photos/`, `runs/`
@@ -33,6 +74,7 @@ Rust-проект находится в корне репозитория; пр�
   Go-утилита для обрезки найденных черепах через API (в сборке/деплое не участвует).
 - `tests/` — unit-тесты библиотеки и интеграционный тест на реальном фото
   (`tests/fixtures/yak-4.jpg`; там же сохранён `test_image.jpg`).
+- `docs/images/turtle-detection.jpg` — пример результата распознавания для README.
 - `Dockerfile`, `docker-compose.yaml` — контейнеризация.
 - `deploy/kubernetes.yaml` — пример Deployment + Service для Kubernetes.
 - `.github/workflows/ci.yml` — CI: форматирование, clippy, тесты, сборка,
