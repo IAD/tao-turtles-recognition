@@ -22,7 +22,7 @@ FastAPI service.
 ## Example
 
 <p align="center">
-  <img src="docs/images/turtle-detection.jpg" alt="Turtle detection result: a red bounding box around the detected turtle" width="720">
+  <img src="src/assets/turtle-detection.jpg" alt="Turtle detection result: a red bounding box around the detected turtle" width="720">
 </p>
 
 <p align="center">
@@ -33,9 +33,9 @@ FastAPI service.
 
 ## Features
 
-- **HTTP API**: `/img_object_detection_to_json` for structured detections and
-  `/img_object_detection_to_img` for an annotated JPEG, plus `/healthcheck` for
-  Kubernetes probes.
+- **Web UI and HTTP API**: open `/` (or `/docs`) for a built-in landing page with
+  an example result and live API demo, plus `/img_object_detection_to_json`,
+  `/img_object_detection_to_img`, and `/healthcheck` endpoints.
 - **`turtle-detect` CLI**: batch detection over files/directories, JSON output,
   annotated JPEG export, and a built-in latency/throughput benchmark.
 - **CPU-only and low memory footprint**: one ONNX Runtime session per process,
@@ -56,12 +56,15 @@ preserved as well.
 
 - `src/` — library and two binaries:
   - `turtle-server` — HTTP API:
-    - `GET /healthcheck` → `{"healthcheck":"Everything OK!"}`
+    - `GET /` and `GET /docs` — built-in web UI: service description, example
+      result, and an interactive form to call the API with your own photo;
+    - `GET /healthcheck` → `{"healthcheck":"Everything OK!"}`;
     - `POST /img_object_detection_to_json` — multipart, field `file`; returns
       `{"detect_objects": [...], "detect_objects_names": "..."}`;
     - `POST /img_object_detection_to_img` — multipart, field `file`; returns a JPEG
       with drawn boxes and labels (quality 85);
-    - `GET /` — redirects to `/healthcheck`.
+    - `GET /assets/turtle-detection.jpg`, `GET /assets/sample-input.jpg` — example
+      images embedded into the server binary.
   - `turtle-detect` — CLI: detection on files/directories, JSON output, annotated
     JPEG export, and benchmarking.
 - `models/best.onnx` — YOLO11n model (one class `turtle`, `1x3x640x640`, opset 17,
@@ -77,7 +80,11 @@ preserved as well.
   for cropping detected turtles via the API (not used in build or deployment).
 - `tests/` — library unit tests and an integration test on a real photo
   (`tests/fixtures/yak-4.jpg`; `test_image.jpg` is also kept there).
-- `docs/images/turtle-detection.jpg` — example detection result used in this README.
+- `src/assets/index.html` — built-in web UI (served at `/` and `/docs`).
+- `src/assets/turtle-detection.jpg` — example detection result used in this README
+  and on the web UI.
+- `src/assets/sample-input.jpg` — example input photo for the "Try example turtle"
+  button on the web UI.
 - `Dockerfile`, `docker-compose.yaml` — containerization.
 - `deploy/kubernetes.yaml` — example Deployment + Service for Kubernetes.
 - `.github/workflows/ci.yml` — CI: formatting, clippy, tests, build, CLI smoke
@@ -255,6 +262,32 @@ The manifest includes:
 - replace the `ghcr.io/iad/tao-turtles-recognition:latest` image with a specific
   tag if needed.
 
+### Production deployment
+
+The production cluster runs the service from the `home.iadlab.ru` deployment
+manifests (`isturtle.iadlab.ru/isturtle.yml`): a single replica exposed on port
+`8001` behind the `isturtle.iadlab.ru` ingress with cert-manager TLS. The
+deployment pulls `ghcr.io/iad/tao-turtles-recognition:latest` and expects the
+server to listen on port `8001`.
+
+To release a new image:
+
+1. Open and merge a PR into `main`; the publish workflow creates the next
+   `vX.Y.Z` tag and pushes the multi-arch image to GHCR.
+2. Apply or restart the production deployment so it pulls the new image:
+
+```bash
+kubectl apply -f isturtle.iadlab.ru/isturtle.yml
+kubectl rollout restart deployment/isturtleiadlabru
+kubectl rollout status deployment/isturtleiadlabru
+```
+
+3. Verify the service:
+
+```bash
+curl https://isturtle.iadlab.ru/healthcheck
+```
+
 ## Compatibility with the previous API
 
 - Preprocessing matches Ultralytics YOLO11:
@@ -272,8 +305,9 @@ The manifest includes:
   - Rust + ONNX Runtime: `conf=0.9177`,
     bbox `[1219.67, 435.91, 1474.48, 651.42]`.
 
-Differences: there is no `/docs` (OpenAPI) endpoint, and boxes/labels are rendered
-with a minimal built-in renderer instead of Ultralytics Annotator.
+Differences: `/` and `/docs` serve an interactive human-friendly web UI instead of
+Swagger/OpenAPI; there is no machine-readable OpenAPI schema. Boxes and labels are
+rendered with a minimal built-in renderer instead of Ultralytics Annotator.
 
 ## Local benchmark results
 
@@ -322,6 +356,7 @@ By default, the script and `make export-model` use the checkpoint at
   from `ort` is used.
 - EXIF orientation of JPEGs is not applied (same as the previous Python version
   with PIL `.convert("RGB")`).
-- No `/docs` or Prometheus metrics; logging is handled by `tracing` to stderr.
+- No machine-readable OpenAPI schema or Prometheus metrics; `/` and `/docs` serve
+  the built-in web UI, and logging is handled by `tracing` to stderr.
 - For Kubernetes: keep `THREADS` <= CPU limit and `SESSIONS=1` for sequential
   workloads; scale horizontally with replicas.

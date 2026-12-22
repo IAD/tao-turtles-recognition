@@ -89,6 +89,9 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:18001/healthcheck | grep -q "Everything OK"
+          curl -fsS http://127.0.0.1:18001/ | grep -q "Tao Turtles Recognition"
+          curl -fsS http://127.0.0.1:18001/docs | grep -q "Try the API"
+          curl -fsS http://127.0.0.1:18001/assets/turtle-detection.jpg | head -c 2 | od -An -tx1 | grep -q "ff d8"
           curl -fsS -X POST -F "file=@tests/fixtures/yak-4.jpg" \
             http://127.0.0.1:18001/img_object_detection_to_json | tee /tmp/turtle-result.json
           python3 -c 'import json; data = json.load(open("/tmp/turtle-result.json")); assert any(o["name"] == "turtle" for o in data["detect_objects"]), data'
