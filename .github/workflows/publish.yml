@@ -94,5 +94,3 @@ jobs:
           build-args: |
             VERSION=${{ steps.tag.outputs.NEW_TAG }}
             REVISION=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
