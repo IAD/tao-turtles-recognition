@@ -100,7 +100,22 @@ impl Detector {
             config.threads
         };
 
-        let environment = ort::init().with_name("tao-turtles-rust").build()?;
+        // Load ONNX Runtime dynamically. Docker images ship the official Microsoft
+        // baseline build, which works on x86-64 CPUs without AVX/AVX2 (pyke's
+        // statically linked prebuilt requires AVX2 and crashes with SIGILL).
+        let environment_builder = match std::env::var_os("ORT_DYLIB_PATH") {
+            Some(path) if !path.is_empty() => {
+                let path = PathBuf::from(path);
+                ort::init_from(&path).map_err(|e| {
+                    Error::InvalidArgument(format!(
+                        "failed to load ONNX Runtime library {}: {e}",
+                        path.display()
+                    ))
+                })?
+            }
+            _ => ort::init(),
+        };
+        let environment = environment_builder.with_name("tao-turtles-rust").build()?;
 
         let mut pool = Vec::with_capacity(sessions);
         let mut imgsz = None;

@@ -20,6 +20,8 @@ jobs:
     name: Test before publish
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    env:
+      ORT_DYLIB_PATH: ${{ github.workspace }}/.onnxruntime/lib/libonnxruntime.so.1.31.0
 
     steps:
       - name: Checkout
@@ -30,6 +32,9 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+
+      - name: Install ONNX Runtime
+        run: scripts/fetch_onnxruntime.sh .onnxruntime
 
       - name: Tests
         run: cargo test --locked
@@ -94,5 +99,3 @@ jobs:
           build-args: |
             VERSION=${{ steps.tag.outputs.NEW_TAG }}
             REVISION=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max

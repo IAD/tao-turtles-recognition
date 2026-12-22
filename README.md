@@ -99,13 +99,16 @@ preserved as well.
 ## Requirements
 
 - Rust >= 1.92 (MSRV of `ort 2.0.0-rc.15`; tested with Rust 1.100).
-- The Linux build/runtime environment needs glibc >= 2.38 and libstdc++ with
-  `GLIBCXX_3.4.31` (Debian 13 trixie / Ubuntu 24.04+): the prebuilt ONNX Runtime
-  1.31 used by `ort` requires these symbols. This is why the Docker images are
-  based on trixie.
-- Network access is required during the build: `ort` with the `download-binaries`
-  feature downloads ONNX Runtime and links it into the binary. No separate
-  `onnxruntime.so` is needed at runtime.
+- Linux x86-64. The Docker images are based on Debian 13 trixie; a local build
+  needs a similarly recent Linux toolchain (Debian 13 / Ubuntu 24.04+).
+- ONNX Runtime 1.31 official Microsoft CPU build is loaded dynamically at
+  runtime via `ORT_DYLIB_PATH`. Unlike `ort`'s statically linked pyke prebuilt,
+  this official build uses runtime CPU feature dispatch and works on x86-64 CPUs
+  **without AVX/AVX2** (e.g. older Celeron/Pentium nodes). Run `make ort` to
+  download the pinned build into `.onnxruntime/`; Docker images include it
+  automatically.
+- Network access is required for `make ort` / Docker build to download ONNX
+  Runtime and for Cargo to fetch crates.
 - Docker with BuildKit (or Docker Compose) for `docker-*` targets.
 - Python with `ultralytics` (and `torch` for the PyTorch baseline) for
   `export-model` / `bench-python`.
@@ -116,10 +119,14 @@ All commands are run from the repository root:
 
 ```bash
 make build          # cargo build --release --locked + bin/turtle-server, bin/turtle-detect
+make ort            # download official ONNX Runtime into .onnxruntime/
 make test           # unit tests + integration test on a real photo
 make lint           # cargo fmt --check + clippy -D warnings
 
-./bin/turtle-server --model models/best.onnx --port 8001
+make run            # starts the server with ORT_DYLIB_PATH configured
+# or directly:
+ORT_DYLIB_PATH="$PWD/.onnxruntime/lib/libonnxruntime.so.1.31.0" \
+  ./bin/turtle-server --model models/best.onnx --port 8001
 ```
 
 API check:
@@ -135,6 +142,7 @@ curl -X POST -F "file=@tests/fixtures/yak-4.jpg" \
 CLI:
 
 ```bash
+# `make ort` and export ORT_DYLIB_PATH as shown above when running binaries directly
 # Text / JSON output
 ./bin/turtle-detect --model models/best.onnx tests/fixtures/yak-4.jpg
 ./bin/turtle-detect --model models/best.onnx --json tests/fixtures/yak-4.jpg
@@ -200,9 +208,12 @@ docker run --rm -p 8001:8001 -e THREADS=8 ghcr.io/iad/tao-turtles-recognition:la
 
 The `Dockerfile` is multi-stage:
 
-- builder: `rust:1.100-slim-trixie` (builds `turtle-server` and `turtle-detect`);
+- builder: `rust:1.100-slim-trixie` (downloads the verified official ONNX Runtime
+  tarball and builds `turtle-server` and `turtle-detect`);
 - runtime: `debian:trixie-slim` with only the required runtime libraries
   (`libstdc++6`, `ca-certificates`, `curl` for the healthcheck);
+- ONNX Runtime shared library is copied to `/usr/local/lib/onnxruntime/` and
+  configured via `ORT_DYLIB_PATH`;
 - runs as unprivileged `USER 65532:65532`;
 - model is baked into `/models/best.onnx`;
 - includes a `HEALTHCHECK` against `/healthcheck`;

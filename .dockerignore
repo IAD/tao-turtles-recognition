@@ -1,5 +1,6 @@
 target/
 bin/
+.onnxruntime/
 .git/
 .venv/
 __pycache__/
