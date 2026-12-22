@@ -1,0 +1,95 @@
+# Example Kubernetes manifest. Adjust the image tag, namespace and CPU limits
+# for your cluster. Keep THREADS <= the container CPU limit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tao-turtles-recognition
+  labels:
+    app.kubernetes.io/name: tao-turtles-recognition
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tao-turtles-recognition
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tao-turtles-recognition
+    spec:
+      terminationGracePeriodSeconds: 15
+      containers:
+        - name: api
+          image: ghcr.io/iad/tao-turtles-recognition:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8001
+              protocol: TCP
+          env:
+            - name: MODEL
+              value: /models/best.onnx
+            - name: HOST
+              value: 0.0.0.0
+            - name: PORT
+              value: "8001"
+            - name: CONF
+              value: "0.5"
+            - name: IOU
+              value: "0.7"
+            - name: MAX_DET
+              value: "300"
+            # Match the CPU limit below (or set slightly lower to avoid throttling).
+            - name: THREADS
+              value: "1"
+            - name: SESSIONS
+              value: "1"
+            - name: RUST_LOG
+              value: info
+          resources:
+            requests:
+              cpu: 500m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tao-turtles-recognition
+  labels:
+    app.kubernetes.io/name: tao-turtles-recognition
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: tao-turtles-recognition
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+      protocol: TCP

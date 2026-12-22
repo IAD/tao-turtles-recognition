@@ -1,11 +1,34 @@
-version: '3'
 services:
-  yolov8_fastapi:
-    build: .
-    restart: "always"
-    volumes:
-    - ./:/app
-    working_dir: /app
+  turtle-detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: local
+        REVISION: local
+    image: tao-turtles-rust:local
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "8001:8001"
-    command: uvicorn main:app --reload --host 0.0.0.0 --port 8001
+      - "${PORT:-8001}:8001"
+    environment:
+      MODEL: /models/best.onnx
+      HOST: 0.0.0.0
+      PORT: 8001
+      CONF: "${CONF:-0.5}"
+      IOU: "${IOU:-0.7}"
+      MAX_DET: "${MAX_DET:-300}"
+      THREADS: "${THREADS:-0}"
+      SESSIONS: "${SESSIONS:-1}"
+      RUST_LOG: "${RUST_LOG:-info}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

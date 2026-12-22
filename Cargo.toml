@@ -1,0 +1,39 @@
+[package]
+name = "tao-turtles-rust"
+version = "0.1.0"
+edition = "2024"
+description = "Rust/ONNX Runtime experiment for turtle detection on CPU"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "tao_turtles"
+path = "src/lib.rs"
+
+[[bin]]
+name = "turtle-server"
+path = "src/bin/turtle-server.rs"
+
+[[bin]]
+name = "turtle-detect"
+path = "src/bin/turtle-detect.rs"
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["multipart"] }
+clap = { version = "4", features = ["derive", "env"] }
+fast_image_resize = "6"
+font8x8 = "0.3"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "api-31", "tls-rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

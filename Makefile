@@ -1,18 +1,113 @@
-train:
-	yolo train data=datasets/data.yaml model=yolo11n.pt epochs=10 lr0=0.01 pretrained=False
+SHELL := /bin/bash
 
-predict:
-	yolo predict model=yolo11n.pt source='photos/Yak-4.jpg'
+CARGO ?= cargo
+PYTHON ?= python3
+MODEL ?= models/best.onnx
 
-run:
-	 uvicorn main:app --reload --host 0.0.0.0 --port 8001
+PT ?= runs/detect/train/weights/best.pt
+PHOTOS_DIR ?= photos
+
+IMGSZ ?= 640
+OPSET ?= 17
+BIN_DIR := bin
+TARGET_DIR := target
+SERVER := $(BIN_DIR)/turtle-server
+DETECT := $(BIN_DIR)/turtle-detect
+
+HOST ?= 0.0.0.0
+PORT ?= 8001
+CONF ?= 0.5
+IOU ?= 0.7
+MAX_DET ?= 300
+THREADS ?= 0
+SESSIONS ?= 1
+INPUTS ?= tests/fixtures/yak-4.jpg
+BENCH ?= 5
+WARMUP ?= 3
+ARGS ?=
+
+DOCKER_IMAGE ?= ghcr.io/iad/tao-turtles-recognition:latest
+VERSION ?= dev
+REVISION ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+COMPOSE ?= docker compose
+
+.PHONY: all build test check fmt lint run detect bench bench-python export-model \
+	docker-build docker-run docker-publish docker-compose-up docker-compose-down clean
+
+all: build
+
+build:
+	$(CARGO) build --release --locked --manifest-path Cargo.toml
+	mkdir -p $(BIN_DIR)
+	cp $(TARGET_DIR)/release/turtle-server $(SERVER)
+	cp $(TARGET_DIR)/release/turtle-detect $(DETECT)
+	chmod +x $(SERVER) $(DETECT)
+
+test:
+	$(CARGO) test --locked --manifest-path Cargo.toml
+
+check:
+	$(CARGO) check --locked --manifest-path Cargo.toml
+
+fmt:
+	$(CARGO) fmt --all -- --check
+
+lint:
+	$(CARGO) clippy --all-targets --locked --manifest-path Cargo.toml -- -D warnings
+
+run: build
+	$(SERVER) --model $(MODEL) --host $(HOST) --port $(PORT) \
+		--conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
+		--threads $(THREADS) --sessions $(SESSIONS)
+
+# Example: make detect INPUTS="$(PHOTOS_DIR)/Yak/Yak-4.jpg" ARGS="--json"
+detect: build
+	$(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
+		--threads $(THREADS) --sessions $(SESSIONS) $(ARGS) $(INPUTS)
+
+# Example: make bench INPUTS="$(PHOTOS_DIR)/Yak $(PHOTOS_DIR)/Kamon" BENCH=5 THREADS=8
+bench: build
+	$(DETECT) --model $(MODEL) --conf $(CONF) --iou $(IOU) --max-det $(MAX_DET) \
+		--threads $(THREADS) --sessions $(SESSIONS) \
+		--bench $(BENCH) --warmup $(WARMUP) --json $(INPUTS)
+
+# Optional comparison baseline (requires ultralytics/torch/onnxruntime in $(PYTHON)).
+# Example: make bench-python BACKEND=torch INPUTS="$(PHOTOS_DIR)/Yak $(PHOTOS_DIR)/Kamon"
+BACKEND ?= torch
+bench-python:
+	$(PYTHON) scripts/bench_python.py --backend $(BACKEND) --conf $(CONF) \
+		--imgsz $(IMGSZ) --iterations $(BENCH) --warmup $(WARMUP) --json $(INPUTS)
+
+export-model:
+	$(PYTHON) scripts/export_model.py --pt $(PT) --out $(MODEL) \
+		--imgsz $(IMGSZ) --opset $(OPSET)
 
 docker-build:
-	docker build -t python-app .
+	docker build \
+		--build-arg VERSION=$(VERSION) \
+		--build-arg REVISION=$(REVISION) \
+		-t $(DOCKER_IMAGE) .
 
 docker-run:
-	docker run -p 8001:8001 docker.io/library/python-app
+	docker run --rm --init --read-only --cap-drop ALL \
+		--security-opt no-new-privileges:true \
+		-p $(PORT):8001 \
+		-e THREADS=$(THREADS) \
+		-e SESSIONS=$(SESSIONS) \
+		-e CONF=$(CONF) \
+		-e IOU=$(IOU) \
+		$(DOCKER_IMAGE)
 
-public-docker-run:
-	docker pull ghcr.io/iad/tao-turtles-recognition
-	docker run ghcr.io/iad/tao-turtles-recognition
+# Manual publish; automatic multi-arch publish happens in CI on PR merge to main.
+docker-publish: docker-build
+	docker push $(DOCKER_IMAGE)
+
+docker-compose-up:
+	$(COMPOSE) up --build -d
+
+docker-compose-down:
+	$(COMPOSE) down
+
+clean:
+	$(CARGO) clean --manifest-path Cargo.toml
+	rm -rf $(BIN_DIR)

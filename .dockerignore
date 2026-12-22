@@ -1,0 +1,13 @@
+target/
+bin/
+.git/
+.venv/
+__pycache__/
+*.pyc
+photos/
+datasets/
+runs/
+tests/
+scripts/
+deploy/
+*.pt
