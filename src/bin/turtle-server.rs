@@ -307,6 +307,8 @@ mod tests {
         assert!(INDEX_HTML.contains("/img_object_detection_to_img"));
         assert!(INDEX_HTML.contains("/assets/turtle-detection.jpg"));
         assert!(INDEX_HTML.contains("/assets/sample-input.jpg"));
+        assert!(INDEX_HTML.contains("Found turtle regions"));
+        assert!(INDEX_HTML.contains("regionOverlay"));
         assert_eq!(&EXAMPLE_IMAGE[..2], &[0xFF, 0xD8]);
         assert_eq!(&SAMPLE_INPUT_IMAGE[..2], &[0xFF, 0xD8]);
     }
