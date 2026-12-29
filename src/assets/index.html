@@ -114,11 +114,8 @@
     .online.err .dot { background: var(--coral); box-shadow: 0 0 0 3px var(--coral-soft); }
 
     .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: clamp(28px, 5vw, 64px);
-      align-items: center;
-      padding: 34px 0 26px;
+      max-width: 760px;
+      padding: 18px 0 30px;
     }
 
     .eyebrow {
@@ -482,10 +479,18 @@
       font-weight: 650;
     }
 
+    .regions-panel h4 { margin-bottom: 2px; }
+
+    .regions-hint {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
     .regions {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
     }
 
     .region {
@@ -510,7 +515,7 @@
     .region-thumb {
       display: grid;
       place-items: center;
-      height: 104px;
+      height: 118px;
       border-radius: 8px;
       overflow: hidden;
       background: #041013;
@@ -719,7 +724,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     @media (max-width: 920px) {
-      .hero, .demo-grid { grid-template-columns: 1fr; }
+      .demo-grid { grid-template-columns: 1fr; }
       .example-card { transform: none; max-width: 680px; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 40px; }
       .features, .api-grid { grid-template-columns: 1fr; }
@@ -749,57 +754,29 @@
         <span>Tao Turtles Recognition</span>
       </a>
       <nav class="nav" aria-label="Main navigation">
-        <a href="#try-it">Try it</a>
-        <a href="#api">API</a>
+        <a href="/about">About</a>
         <a class="hide-mobile" href="https://github.com/IAD/tao-turtles-recognition" target="_blank" rel="noreferrer">GitHub</a>
-        <span id="apiStatus" class="online" title="API status">
-          <span class="dot"></span><span id="apiStatusText">Checking API…</span>
+        <span id="apiStatus" class="online" title="Service status">
+          <span class="dot"></span><span id="apiStatusText">Checking service…</span>
         </span>
       </nav>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
-        <div>
-          <div class="eyebrow">🐢 CPU turtle detection API</div>
-          <h1 id="hero-title">Find turtles in photos.<br><span>Right on the CPU.</span></h1>
-          <p class="lead">
-            Drop a photo into the API and get precise turtle bounding boxes as JSON or as a
-            ready-to-share annotated image. Powered by YOLO11n, ONNX Runtime and a compact
-            Rust service — no GPU and no Python runtime required.
-          </p>
-          <div class="cta-row">
-            <a class="btn btn-primary" href="#try-it">Try it live <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" href="#api">Explore the API</a>
-          </div>
-          <div class="chips" aria-label="Service highlights">
-            <span class="chip">POST /img_object_detection_to_json</span>
-            <span class="chip">POST /img_object_detection_to_img</span>
-            <span class="chip">GET /healthcheck</span>
-          </div>
-        </div>
-
-        <figure class="example-card" style="margin:0">
-          <img src="/assets/turtle-detection.jpg" alt="Example turtle detection with a red bounding box and label">
-          <figcaption class="example-meta">
-            <span>Example result · <code>Darnell-3.jpg</code></span>
-            <span class="confidence">● turtle · 94.5%</span>
-          </figcaption>
-        </figure>
+        <div class="eyebrow">🐢 Turtle photo detector</div>
+        <h1 id="hero-title">Find turtles in photos.</h1>
+        <p class="lead">
+          Drop a photo below and get every turtle region in seconds. Click any found region
+          to inspect it at full size.
+        </p>
       </section>
-
-      <div class="stats" aria-label="Performance highlights">
-        <div class="stat"><strong>~31 ms</strong><span>mean latency on benchmark host*</span></div>
-        <div class="stat"><strong>~95 MB</strong><span>RSS after first request</span></div>
-        <div class="stat"><strong>~161 MB</strong><span>multi-arch Docker image</span></div>
-        <div class="stat"><strong>YOLO11n</strong><span>1 class · 640×640 ONNX</span></div>
-      </div>
 
       <section id="try-it" aria-labelledby="try-title">
         <div class="section-head">
-          <p class="section-kicker">Live demo</p>
-          <h2 id="try-title">Try the API with your photo</h2>
-          <p>Choose a JPEG, PNG or WebP image. The page sends it to this service, shows the detections and returns an annotated JPEG.</p>
+          <p class="section-kicker">Turtle detector</p>
+          <h2 id="try-title">Upload a turtle photo</h2>
+          <p>Choose or drop a JPEG, PNG or WebP photo — detection starts automatically.</p>
         </div>
 
         <div class="demo-grid">
@@ -830,103 +807,33 @@
             <div id="emptyResult" class="empty-result">
               <div>
                 <div class="emoji" aria-hidden="true">🐢</div>
-                <strong>Detection results will appear here</strong>
-                <span>Upload a photo or load the example turtle to call the API.</span>
+                <strong>Your turtle regions will appear here</strong>
+                <span>Drop a photo or load the example turtle to get started.</span>
               </div>
             </div>
 
             <div id="resultContent" class="result-content" aria-live="polite">
               <div class="result-head">
                 <h3>Detection result</h3>
-                <a id="downloadLink" class="btn btn-ghost" style="min-height:34px;padding:0 12px;font-size:.8rem" download="turtle-annotated.jpg" href="#">Download JPEG</a>
+                <a id="downloadLink" class="btn btn-ghost" style="min-height:34px;padding:0 12px;font-size:.8rem" download="turtle-annotated.jpg" href="#">Download photo</a>
               </div>
               <div class="result-image-wrap">
                 <img id="resultImage" alt="Annotated detection result">
               </div>
-              <div id="detections" class="detections"></div>
-              <div class="result-details">
-                <div class="regions-panel">
-                  <h4>Found turtle regions</h4>
-                  <div id="regions" class="regions"></div>
-                </div>
-                <details open>
-                  <summary>Raw JSON response</summary>
-                  <pre id="jsonOutput"></pre>
-                </details>
+              <div class="regions-panel">
+                <h4>Found turtle regions</h4>
+                <p class="regions-hint">Click any region to open it at full size.</p>
+                <div id="regions" class="regions"></div>
               </div>
             </div>
           </div>
         </div>
       </section>
-
-      <section aria-labelledby="why-title">
-        <div class="section-head">
-          <p class="section-kicker">Built for production</p>
-          <h2 id="why-title">Small footprint. Serious throughput.</h2>
-          <p>Everything needed for reliable CPU inference, packaged for modern container platforms.</p>
-        </div>
-        <div class="features">
-          <article class="card feature">
-            <div class="icon" aria-hidden="true">⚡</div>
-            <h3>Fast CPU inference</h3>
-            <p>ONNX Runtime with optimized preprocessing and configurable intra-op threads. Tune <code>THREADS</code> to your pod CPU limit.</p>
-          </article>
-          <article class="card feature">
-            <div class="icon" aria-hidden="true">📦</div>
-            <h3>Ready to deploy</h3>
-            <p>Compact multi-arch Docker image, healthcheck endpoint, non-root runtime, Kubernetes manifest and automated GHCR publishing.</p>
-          </article>
-          <article class="card feature">
-            <div class="icon" aria-hidden="true">🎯</div>
-            <h3>API compatible</h3>
-            <p>Same detection endpoints and response fields as the original service. Use it from the bundled Go tool, scripts or any HTTP client.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="api" aria-labelledby="api-title">
-        <div class="section-head">
-          <p class="section-kicker">API reference</p>
-          <h2 id="api-title">Simple HTTP API</h2>
-          <p>All POST endpoints accept <code>multipart/form-data</code> with a single file field named <code>file</code>.</p>
-        </div>
-
-        <div class="api-grid">
-          <article class="card endpoint">
-            <span class="method get">GET</span>
-            <code class="path">/healthcheck</code>
-            <p>Liveness and readiness probe. Returns <code>{"healthcheck":"Everything OK!"}</code>.</p>
-          </article>
-          <article class="card endpoint">
-            <span class="method post">POST</span>
-            <code class="path">/img_object_detection_to_json</code>
-            <p>Detect objects and return class names, confidence scores and <code>xmin/ymin/xmax/ymax</code> coordinates.</p>
-          </article>
-          <article class="card endpoint">
-            <span class="method post">POST</span>
-            <code class="path">/img_object_detection_to_img</code>
-            <p>Detect objects and return a JPEG with red bounding boxes and confidence labels drawn on it.</p>
-          </article>
-        </div>
-
-        <div class="card code-card">
-          <p class="code-title">Example request</p>
-          <pre><code>curl -X POST \
-  -F "file=@tests/fixtures/yak-4.jpg" \
-  https://isturtle.iadlab.ru/img_object_detection_to_json
-
-# Annotated image:
-curl -X POST \
-  -F "file=@tests/fixtures/yak-4.jpg" \
-  -o annotated.jpg \
-  https://isturtle.iadlab.ru/img_object_detection_to_img</code></pre>
-        </div>
-      </section>
     </main>
 
     <footer>
-      <span>🐢 Tao Turtles Recognition · Rust · Axum · ONNX Runtime · YOLO11n</span>
-      <span>* Measured on a 32-thread x86_64 host; see README for benchmark details.</span>
+      <span>🐢 Tao Turtles Recognition</span>
+      <span>API details and technical info in <a href="/about">About</a>.</span>
     </footer>
   </div>
 
@@ -953,9 +860,7 @@ curl -X POST \
       const resultContent = document.getElementById('resultContent');
       const resultImage = document.getElementById('resultImage');
       const downloadLink = document.getElementById('downloadLink');
-      const detections = document.getElementById('detections');
       const regions = document.getElementById('regions');
-      const jsonOutput = document.getElementById('jsonOutput');
       const apiStatus = document.getElementById('apiStatus');
       const apiStatusText = document.getElementById('apiStatusText');
       const regionOverlay = document.getElementById('regionOverlay');
@@ -1126,42 +1031,11 @@ curl -X POST \
         }
       }
 
-      function detectUrlFor(data) {
-        const objects = Array.isArray(data.detect_objects) ? data.detect_objects : [];
-        if (!objects.length) {
-          const empty = document.createElement('div');
-          empty.className = 'no-detections';
-          empty.textContent = 'No turtles detected in this image.';
-          detections.appendChild(empty);
-          return;
-        }
-        objects.forEach(function (obj) {
-          const card = document.createElement('div');
-          card.className = 'detection';
-          const info = document.createElement('div');
-          const name = document.createElement('strong');
-          name.textContent = obj.name || 'object';
-          const box = document.createElement('small');
-          box.textContent = 'bbox: ' + [obj.xmin, obj.ymin, obj.xmax, obj.ymax]
-            .map(function (v) { return Number(v).toFixed(1); }).join(', ');
-          info.appendChild(name);
-          info.appendChild(box);
-          const score = document.createElement('span');
-          score.className = 'score';
-          score.textContent = (Number(obj.confidence) * 100).toFixed(1) + '%';
-          card.appendChild(info);
-          card.appendChild(score);
-          detections.appendChild(card);
-        });
-      }
-
       async function analyzeFile(file) {
         if (!file) return;
         clearError();
         setBusy(true);
-        detections.replaceChildren();
         clearRegions();
-        jsonOutput.textContent = '';
 
         try {
           const jsonForm = new FormData();
@@ -1169,11 +1043,9 @@ curl -X POST \
           const jsonResponse = await fetch('/img_object_detection_to_json', { method: 'POST', body: jsonForm });
           if (!jsonResponse.ok) {
             const text = await jsonResponse.text();
-            throw new Error('JSON endpoint returned ' + jsonResponse.status + ': ' + text);
+            throw new Error('Detection failed (' + jsonResponse.status + '): ' + text);
           }
           const data = await jsonResponse.json();
-          jsonOutput.textContent = JSON.stringify(data, null, 2);
-          detectUrlFor(data);
           const objects = Array.isArray(data.detect_objects) ? data.detect_objects : [];
           try {
             await renderRegions(file, objects);
@@ -1216,7 +1088,11 @@ curl -X POST \
         }
       });
       fileInput.addEventListener('change', function () {
-        if (fileInput.files && fileInput.files[0]) selectFile(fileInput.files[0]);
+        if (fileInput.files && fileInput.files[0]) {
+          const file = fileInput.files[0];
+          selectFile(file);
+          analyzeFile(file);
+        }
       });
 
       ['dragenter', 'dragover'].forEach(function (name) {
@@ -1233,7 +1109,10 @@ curl -X POST \
       });
       dropzone.addEventListener('drop', function (event) {
         const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-        if (file) selectFile(file);
+        if (file) {
+          selectFile(file);
+          analyzeFile(file);
+        }
       });
 
       analyzeBtn.addEventListener('click', function () { analyzeFile(selectedFile); });
@@ -1266,11 +1145,11 @@ curl -X POST \
         .then(function (response) { return response.ok ? response.json() : Promise.reject(new Error('unhealthy')); })
         .then(function () {
           apiStatus.classList.add('ok');
-          apiStatusText.textContent = 'API online';
+          apiStatusText.textContent = 'Service online';
         })
         .catch(function () {
           apiStatus.classList.add('err');
-          apiStatusText.textContent = 'API unavailable';
+          apiStatusText.textContent = 'Service unavailable';
         });
     })();
   </script>

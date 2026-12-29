@@ -33,10 +33,11 @@ FastAPI service.
 
 ## Features
 
-- **Web UI and HTTP API**: open `/` (or `/docs`) for a built-in landing page with
-  an example result and live API demo that shows cropped turtle regions next to
-  the raw JSON response, plus `/img_object_detection_to_json`,
-  `/img_object_detection_to_img`, and `/healthcheck` endpoints.
+- **Web UI and HTTP API**: open `/` for a focused turtle-photo upload page that
+  detects turtles automatically and shows clickable cropped regions at full size;
+  open `/about` (also `/docs`) for API reference and technical details. HTTP
+  endpoints include `/img_object_detection_to_json`,
+  `/img_object_detection_to_img`, and `/healthcheck`.
 - **`turtle-detect` CLI**: batch detection over files/directories, JSON output,
   annotated JPEG export, and a built-in latency/throughput benchmark.
 - **CPU-only and low memory footprint**: one ONNX Runtime session per process,
@@ -57,8 +58,10 @@ preserved as well.
 
 - `src/` — library and two binaries:
   - `turtle-server` — HTTP API:
-    - `GET /` and `GET /docs` — built-in web UI: service description, example
-      result, and an interactive form to call the API with your own photo;
+    - `GET /` — built-in web UI focused on uploading a turtle photo and viewing
+      detected regions;
+    - `GET /about` and `GET /docs` — API reference, example request, performance
+      highlights and technical details;
     - `GET /healthcheck` → `{"healthcheck":"Everything OK!"}`;
     - `POST /img_object_detection_to_json` — multipart, field `file`; returns
       `{"detect_objects": [...], "detect_objects_names": "..."}`;
@@ -277,28 +280,49 @@ The manifest includes:
 ### Production deployment
 
 The production cluster runs the service from the `home.iadlab.ru` deployment
-manifests (`isturtle.iadlab.ru/isturtle.yml`): a single replica exposed on port
-`8001` behind the `isturtle.iadlab.ru` ingress with cert-manager TLS. The
-deployment pulls `ghcr.io/iad/tao-turtles-recognition:latest` and expects the
-server to listen on port `8001`.
+manifests (`~/dev/servers/home.iadlab.ru/isturtle.iadlab.ru/isturtle.yml`):
+a single replica exposed on port `8001` behind the `isturtle.iadlab.ru` ingress
+with cert-manager TLS. The deployment pulls
+`ghcr.io/iad/tao-turtles-recognition:latest` (with `imagePullPolicy: Always`)
+and expects the server to listen on port `8001`. The `home.iadlab.ru` Makefile
+provides the `deploy-isturtle` target for applying that manifest.
 
 To release a new image:
 
-1. Open and merge a PR into `main`; the publish workflow creates the next
-   `vX.Y.Z` tag and pushes the image to GHCR.
-2. Apply or restart the production deployment so it pulls the new image:
+1. Open and merge a PR into `main`. The publish workflow runs tests, creates
+   the next `vX.Y.Z` tag, and pushes both `:latest` and `:vX.Y.Z` images to GHCR.
+2. Wait for the publish workflow to finish, then apply/restart the production
+   deployment so it pulls the new image. From this repository run:
 
 ```bash
-kubectl apply -f isturtle.iadlab.ru/isturtle.yml
-kubectl rollout restart deployment/isturtleiadlabru
-kubectl rollout status deployment/isturtleiadlabru
+make deploy
 ```
 
-3. Verify the service:
+or do the same steps manually:
 
 ```bash
+# Apply the manifest from the home.iadlab.ru repository.
+make -C ~/dev/servers/home.iadlab.ru deploy-isturtle
+
+# Restart the deployment to pull the fresh :latest image and wait for rollout.
+kubectl rollout restart deployment/isturtleiadlabru
+kubectl rollout status deployment/isturtleiadlabru --timeout=120s
+
+# Check the deployed service.
 curl https://isturtle.iadlab.ru/healthcheck
 ```
+
+Individual Makefile targets are available as well:
+
+| Target | Action |
+|---|---|
+| `make deploy-apply` | Run `make -C ~/dev/servers/home.iadlab.ru deploy-isturtle`. |
+| `make deploy-restart` | Restart `deployment/isturtleiadlabru` and wait for the rollout. |
+| `make deploy-verify` | Check `https://isturtle.iadlab.ru/healthcheck`. |
+| `make deploy` | Run all three steps in order. |
+
+Override `HOME_IADLAB_DIR`, `KUBECTL`, or `ISTURTLE_URL` if your paths or
+cluster connection differ (for example, `make deploy KUBECTL=/path/to/bin/k`).
 
 ## Compatibility with the previous API
 

@@ -16,6 +16,7 @@ use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
 const INDEX_HTML: &str = include_str!("../assets/index.html");
+const ABOUT_HTML: &str = include_str!("../assets/about.html");
 const EXAMPLE_IMAGE: &[u8] = include_bytes!("../assets/turtle-detection.jpg");
 const SAMPLE_INPUT_IMAGE: &[u8] = include_bytes!("../assets/sample-input.jpg");
 
@@ -137,6 +138,10 @@ async fn index_page() -> Html<&'static str> {
     Html(INDEX_HTML)
 }
 
+async fn about_page() -> Html<&'static str> {
+    Html(ABOUT_HTML)
+}
+
 async fn example_image() -> Response {
     static_jpeg(EXAMPLE_IMAGE)
 }
@@ -206,7 +211,8 @@ async fn detect_image(
 fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/", get(index_page))
-        .route("/docs", get(index_page))
+        .route("/about", get(about_page))
+        .route("/docs", get(about_page))
         .route("/favicon.ico", get(favicon))
         .route("/healthcheck", get(healthcheck))
         .route("/assets/turtle-detection.jpg", get(example_image))
@@ -298,17 +304,22 @@ async fn shutdown_signal() {
 
 #[cfg(test)]
 mod tests {
-    use super::{EXAMPLE_IMAGE, INDEX_HTML, SAMPLE_INPUT_IMAGE};
+    use super::{ABOUT_HTML, EXAMPLE_IMAGE, INDEX_HTML, SAMPLE_INPUT_IMAGE};
 
     #[test]
     fn embedded_landing_page_and_assets_are_present() {
         assert!(INDEX_HTML.contains("Tao Turtles Recognition"));
         assert!(INDEX_HTML.contains("/img_object_detection_to_json"));
         assert!(INDEX_HTML.contains("/img_object_detection_to_img"));
-        assert!(INDEX_HTML.contains("/assets/turtle-detection.jpg"));
         assert!(INDEX_HTML.contains("/assets/sample-input.jpg"));
         assert!(INDEX_HTML.contains("Found turtle regions"));
         assert!(INDEX_HTML.contains("regionOverlay"));
+        assert!(INDEX_HTML.contains("/about"));
+        assert!(!INDEX_HTML.contains("API reference"));
+        assert!(ABOUT_HTML.contains("API reference"));
+        assert!(ABOUT_HTML.contains("/img_object_detection_to_json"));
+        assert!(ABOUT_HTML.contains("/img_object_detection_to_img"));
+        assert!(ABOUT_HTML.contains("/assets/turtle-detection.jpg"));
         assert_eq!(&EXAMPLE_IMAGE[..2], &[0xFF, 0xD8]);
         assert_eq!(&SAMPLE_INPUT_IMAGE[..2], &[0xFF, 0xD8]);
     }

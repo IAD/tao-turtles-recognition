@@ -32,9 +32,14 @@ REVISION ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 COMPOSE ?= docker compose
 ORT_DIR ?= .onnxruntime
 ORT_LIB := $(ORT_DIR)/lib/libonnxruntime.so.1.31.0
+HOME_IADLAB_DIR ?= $(HOME)/dev/servers/home.iadlab.ru
+KUBECTL ?= kubectl
+ISTURTLE_DEPLOYMENT ?= isturtleiadlabru
+ISTURTLE_URL ?= https://isturtle.iadlab.ru
 
 .PHONY: all build test check fmt lint run detect bench bench-python export-model \
-	ort docker-build docker-run docker-publish docker-compose-up docker-compose-down clean
+	ort docker-build docker-run docker-publish docker-compose-up docker-compose-down \
+	deploy deploy-apply deploy-restart deploy-verify clean
 
 all: build
 
@@ -112,6 +117,21 @@ docker-compose-up:
 
 docker-compose-down:
 	$(COMPOSE) down
+
+# Production deployment (home.iadlab.ru cluster, manifest in HOME_IADLAB_DIR).
+# The image is published to GHCR automatically when a PR is merged into main;
+# restarting the deployment makes it pull the new :latest image.
+deploy-apply:
+	$(MAKE) -C $(HOME_IADLAB_DIR) deploy-isturtle
+
+deploy-restart:
+	$(KUBECTL) rollout restart deployment/$(ISTURTLE_DEPLOYMENT)
+	$(KUBECTL) rollout status deployment/$(ISTURTLE_DEPLOYMENT) --timeout=120s
+
+deploy-verify:
+	curl -fsS $(ISTURTLE_URL)/healthcheck
+
+deploy: deploy-apply deploy-restart deploy-verify
 
 clean:
 	$(CARGO) clean --manifest-path Cargo.toml
