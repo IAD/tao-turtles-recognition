@@ -468,6 +468,145 @@
       font-size: 0.9rem;
     }
 
+    .result-details {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .regions-panel h4 {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .regions {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 9px;
+    }
+
+    .region {
+      display: block;
+      margin: 0;
+      padding: 7px;
+      border-radius: 12px;
+      background: rgba(62, 224, 196, 0.06);
+      border: 1px solid rgba(62, 224, 196, 0.18);
+      color: inherit;
+      text-decoration: none;
+      cursor: zoom-in;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .region:hover {
+      border-color: rgba(62, 224, 196, 0.45);
+      background: rgba(62, 224, 196, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .region-thumb {
+      display: grid;
+      place-items: center;
+      height: 104px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #041013;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .region-thumb img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .region-caption {
+      display: block;
+      margin-top: 6px;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .region small {
+      display: block;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      line-height: 1.4;
+    }
+
+    .region-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      overflow: auto;
+      padding: 56px 24px 24px;
+      background: rgba(2, 12, 15, 0.92);
+      backdrop-filter: blur(4px);
+    }
+
+    .region-overlay.show { display: flex; }
+
+    .region-overlay-stage {
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .region-overlay-stage img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+      background: #041013;
+    }
+
+    .region-overlay-caption {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(6, 20, 23, 0.92);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+
+    .region-overlay-close {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 1001;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(6, 20, 23, 0.9);
+      color: var(--text);
+      font: 700 22px/1 var(--sans);
+      cursor: pointer;
+    }
+
+    .region-overlay-close:hover {
+      background: rgba(62, 224, 196, 0.18);
+      border-color: rgba(62, 224, 196, 0.45);
+    }
+
     .error-box {
       display: none;
       margin-top: 12px;
@@ -586,6 +725,10 @@
       .features, .api-grid { grid-template-columns: 1fr; }
     }
 
+    @media (max-width: 700px) {
+      .result-details { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 600px) {
       .shell { width: min(100% - 24px, 1160px); }
       .topbar { align-items: flex-start; }
@@ -701,10 +844,16 @@
                 <img id="resultImage" alt="Annotated detection result">
               </div>
               <div id="detections" class="detections"></div>
-              <details>
-                <summary>Raw JSON response</summary>
-                <pre id="jsonOutput"></pre>
-              </details>
+              <div class="result-details">
+                <div class="regions-panel">
+                  <h4>Found turtle regions</h4>
+                  <div id="regions" class="regions"></div>
+                </div>
+                <details open>
+                  <summary>Raw JSON response</summary>
+                  <pre id="jsonOutput"></pre>
+                </details>
+              </div>
             </div>
           </div>
         </div>
@@ -781,6 +930,14 @@ curl -X POST \
     </footer>
   </div>
 
+  <div id="regionOverlay" class="region-overlay" role="dialog" aria-modal="true" aria-label="Found turtle region">
+    <button id="regionOverlayClose" class="region-overlay-close" type="button" aria-label="Close region preview">×</button>
+    <div class="region-overlay-stage">
+      <img id="regionOverlayImage" alt="Found turtle region at original size">
+      <div id="regionOverlayCaption" class="region-overlay-caption"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const fileInput = document.getElementById('fileInput');
@@ -797,13 +954,19 @@ curl -X POST \
       const resultImage = document.getElementById('resultImage');
       const downloadLink = document.getElementById('downloadLink');
       const detections = document.getElementById('detections');
+      const regions = document.getElementById('regions');
       const jsonOutput = document.getElementById('jsonOutput');
       const apiStatus = document.getElementById('apiStatus');
       const apiStatusText = document.getElementById('apiStatusText');
+      const regionOverlay = document.getElementById('regionOverlay');
+      const regionOverlayImage = document.getElementById('regionOverlayImage');
+      const regionOverlayCaption = document.getElementById('regionOverlayCaption');
+      const regionOverlayClose = document.getElementById('regionOverlayClose');
 
       let selectedFile = null;
       let inputUrl = null;
       let resultUrl = null;
+      let regionUrls = [];
 
       function formatBytes(bytes) {
         if (bytes < 1024) return bytes + ' B';
@@ -847,6 +1010,122 @@ curl -X POST \
         emptyResult.style.display = 'grid';
       }
 
+      function openRegionOverlay(url, obj, width, height) {
+        regionOverlayImage.src = url;
+        regionOverlayImage.alt = 'Cropped ' + (obj.name || 'object') + ' region at original size';
+        const label = (obj.name || 'object') + ' · ' +
+          (Number(obj.confidence) * 100).toFixed(1) + '% · ' +
+          width + ' × ' + height + ' px (100%)';
+        regionOverlayCaption.textContent = label;
+        regionOverlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+        regionOverlayClose.focus();
+      }
+
+      function closeRegionOverlay() {
+        if (!regionOverlay.classList.contains('show')) return;
+        regionOverlay.classList.remove('show');
+        regionOverlayImage.removeAttribute('src');
+        document.body.style.overflow = '';
+      }
+
+      function clearRegions() {
+        closeRegionOverlay();
+        regionUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+        regionUrls = [];
+        regions.replaceChildren();
+      }
+
+      function loadImage(url) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { reject(new Error('Could not decode image for cropping')); };
+          img.src = url;
+        });
+      }
+
+      async function renderRegions(file, objects) {
+        clearRegions();
+        if (!objects.length) {
+          const empty = document.createElement('div');
+          empty.className = 'no-detections';
+          empty.textContent = 'No turtle regions found.';
+          regions.appendChild(empty);
+          return;
+        }
+
+        const sourceUrl = URL.createObjectURL(file);
+        let img;
+        try {
+          img = await loadImage(sourceUrl);
+        } finally {
+          URL.revokeObjectURL(sourceUrl);
+        }
+
+        for (const obj of objects) {
+          const x1 = Math.max(0, Math.min(img.naturalWidth, Math.round(Number(obj.xmin))));
+          const y1 = Math.max(0, Math.min(img.naturalHeight, Math.round(Number(obj.ymin))));
+          const x2 = Math.max(0, Math.min(img.naturalWidth, Math.round(Number(obj.xmax))));
+          const y2 = Math.max(0, Math.min(img.naturalHeight, Math.round(Number(obj.ymax))));
+          const sw = x2 - x1;
+          const sh = y2 - y1;
+          if (!(sw > 0 && sh > 0)) continue;
+
+          // Keep full-resolution crop pixels so the overlay can show the region unscaled.
+          const canvas = document.createElement('canvas');
+          canvas.width = sw;
+          canvas.height = sh;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, x1, y1, sw, sh, 0, 0, sw, sh);
+          const blob = await new Promise(function (resolve) {
+            canvas.toBlob(resolve, 'image/jpeg', 0.92);
+          });
+          if (!blob) continue;
+
+          const cropUrl = URL.createObjectURL(blob);
+          regionUrls.push(cropUrl);
+
+          const card = document.createElement('a');
+          card.className = 'region';
+          card.href = cropUrl;
+          card.target = '_blank';
+          card.rel = 'noreferrer';
+          card.title = 'Open region at original size';
+          card.setAttribute('aria-label', 'Open ' + (obj.name || 'object') + ' region at original size');
+          card.addEventListener('click', function (event) {
+            event.preventDefault();
+            openRegionOverlay(cropUrl, obj, sw, sh);
+          });
+          const thumb = document.createElement('div');
+          thumb.className = 'region-thumb';
+          const cropImg = document.createElement('img');
+          cropImg.src = cropUrl;
+          cropImg.alt = 'Cropped ' + (obj.name || 'object') + ' region';
+          thumb.appendChild(cropImg);
+          card.appendChild(thumb);
+
+          const caption = document.createElement('span');
+          caption.className = 'region-caption';
+          caption.textContent = (obj.name || 'object') + ' · ' +
+            (Number(obj.confidence) * 100).toFixed(1) + '%';
+          const box = document.createElement('small');
+          box.textContent = [obj.xmin, obj.ymin, obj.xmax, obj.ymax]
+            .map(function (v) { return Number(v).toFixed(1); }).join(', ');
+          card.appendChild(caption);
+          card.appendChild(box);
+          regions.appendChild(card);
+        }
+
+        if (!regions.childElementCount) {
+          const empty = document.createElement('div');
+          empty.className = 'no-detections';
+          empty.textContent = 'No turtle regions found.';
+          regions.appendChild(empty);
+        }
+      }
+
       function detectUrlFor(data) {
         const objects = Array.isArray(data.detect_objects) ? data.detect_objects : [];
         if (!objects.length) {
@@ -881,6 +1160,7 @@ curl -X POST \
         clearError();
         setBusy(true);
         detections.replaceChildren();
+        clearRegions();
         jsonOutput.textContent = '';
 
         try {
@@ -894,6 +1174,16 @@ curl -X POST \
           const data = await jsonResponse.json();
           jsonOutput.textContent = JSON.stringify(data, null, 2);
           detectUrlFor(data);
+          const objects = Array.isArray(data.detect_objects) ? data.detect_objects : [];
+          try {
+            await renderRegions(file, objects);
+          } catch (cropErr) {
+            clearRegions();
+            const failed = document.createElement('div');
+            failed.className = 'no-detections';
+            failed.textContent = 'Could not render found regions.';
+            regions.appendChild(failed);
+          }
 
           const imageForm = new FormData();
           imageForm.append('file', file, file.name || 'image.jpg');
@@ -947,6 +1237,16 @@ curl -X POST \
       });
 
       analyzeBtn.addEventListener('click', function () { analyzeFile(selectedFile); });
+
+      regionOverlayClose.addEventListener('click', closeRegionOverlay);
+      regionOverlay.addEventListener('click', function (event) {
+        if (event.target === regionOverlay || event.target.classList.contains('region-overlay-stage')) {
+          closeRegionOverlay();
+        }
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeRegionOverlay();
+      });
 
       sampleBtn.addEventListener('click', async function () {
         clearError();

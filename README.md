@@ -34,7 +34,8 @@ FastAPI service.
 ## Features
 
 - **Web UI and HTTP API**: open `/` (or `/docs`) for a built-in landing page with
-  an example result and live API demo, plus `/img_object_detection_to_json`,
+  an example result and live API demo that shows cropped turtle regions next to
+  the raw JSON response, plus `/img_object_detection_to_json`,
   `/img_object_detection_to_img`, and `/healthcheck` endpoints.
 - **`turtle-detect` CLI**: batch detection over files/directories, JSON output,
   annotated JPEG export, and a built-in latency/throughput benchmark.
